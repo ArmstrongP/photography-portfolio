@@ -8,6 +8,8 @@ on:
     paths:
       - 'photos/**'
       - 'build/**'
+      - 'style.css'
+      - 'viewer.js'
   workflow_dispatch:
 
 permissions:

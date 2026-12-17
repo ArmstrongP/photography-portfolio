@@ -137,7 +137,12 @@ async function main() {
   for (const f of await readdir(OUT)) if (!keep.has(f)) await unlink(path.join(OUT, f));
 
   const og = photos[0] ? `img/${photos[0].hash}-${photos[0].widths.find((x) => x >= 1200) ?? photos[0].widths.at(-1)}.webp` : '';
+  // Version stamps so browsers fetch style.css / viewer.js again whenever they change
+  // (Cloudflare lets browsers cache them for hours otherwise).
+  const ver = async (f) => createHash('sha1').update(await readFile(path.join(ROOT, f))).digest('hex').slice(0, 8);
   const html = (await readFile(TEMPLATE, 'utf8'))
+    .replace('{{CSS_V}}', await ver('style.css'))
+    .replace('{{JS_V}}', await ver('viewer.js'))
     .replace('{{PHOTOS}}', photos.map(tile).join('\n'))
     .replaceAll('{{OG_IMAGE}}', og)
     .replace('{{YEAR}}', String(new Date().getFullYear()));
