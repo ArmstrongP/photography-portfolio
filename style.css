@@ -6,14 +6,20 @@
   --gap: 10px;        /* space between photos */
   --edge: 50px;       /* space at the left/right of the page */
   --max: 1100px;      /* widest the grid gets on big screens */
+  --bg: #fff;
   --ink: #111;
-  --quiet: #8a8a8a;
+  --tile: #f4f4f4;    /* placeholder while a photo loads */
+}
+
+/* dark mode follows the visitor's phone/computer setting */
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000; --ink: #f0f0f0; --tile: #0a0a0a; }
 }
 
 html { -webkit-text-size-adjust: 100%; }
 
 body {
-  background: #fff;
+  background: var(--bg);
   color: var(--ink);
   font-family: Chivo, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   font-weight: 300;
@@ -25,6 +31,9 @@ body {
   max-width: var(--max);
   margin: 0 auto;
   padding: 40px var(--edge) 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;   /* letter-spacing already adds ~2px after the last letter */
 }
 .wordmark {
   color: var(--ink);
@@ -34,12 +43,22 @@ body {
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
+.ig {
+  display: inline-flex;
+  color: var(--ink);
+  opacity: 0.8;
+  padding: 6px;        /* bigger tap target without changing the look */
+  margin: -6px;
+  transition: opacity 0.2s ease;
+}
+.ig:hover { opacity: 1; }
+.ig svg { width: 15px; height: 15px; display: block; }
 
 /* ---------- photo stream ---------- */
 .stream {
   max-width: var(--max);
   margin: 0 auto;
-  padding: 0 var(--edge);
+  padding: 0 var(--edge) 72px;
   /* no-JS fallback: simple CSS columns */
   column-count: 3;
   column-gap: var(--gap);
@@ -48,7 +67,7 @@ body {
   display: block;
   break-inside: avoid;
   margin-bottom: var(--gap);
-  background: #f4f4f4;
+  background: var(--tile);
   overflow: hidden;
   cursor: zoom-in;
 }
@@ -67,22 +86,6 @@ body {
   .ph img.in { transition: opacity 0.7s ease, transform 0.6s ease; }
 }
 
-/* ---------- footer ---------- */
-.site-footer {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 64px var(--edge) 56px;
-  text-align: center;
-}
-.site-footer a {
-  color: var(--quiet);
-  text-decoration: none;
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-.site-footer a:hover { color: var(--ink); }
-
 /* ---------- tablet & phone ---------- */
 @media (max-width: 899px) {
   :root { --edge: 24px; }
@@ -93,12 +96,13 @@ body {
   .stream { column-count: 1; }
   .site-header { padding: 26px 14px 20px; }
   .wordmark { font-size: 13px; }
+  .ig svg { width: 14px; height: 14px; }
 }
 
 /* ---------- full-screen viewer ---------- */
 .lb {
   position: fixed; inset: 0; z-index: 100;
-  background: #fff;
+  background: var(--bg);
   display: none;
   touch-action: none;
   user-select: none; -webkit-user-select: none;
