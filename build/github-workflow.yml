@@ -1,0 +1,48 @@
+# Rebuilds the photo stream whenever photos are added, removed or moved.
+# It resizes the photos, rewrites index.html, and commits the result back
+# to the same branch. Cloudflare then deploys that commit as usual.
+name: Build photo stream
+
+on:
+  push:
+    paths:
+      - 'photos/**'
+      - 'build/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history, used to date photos that have no camera date
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: build/package-lock.json
+
+      - run: npm ci --prefix build
+      - run: npm run build --prefix build
+
+      - name: Commit the rebuilt site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A index.html img photos
+          if git diff --cached --quiet; then
+            echo "Site already up to date."
+            exit 0
+          fi
+          git commit -m "Rebuild photo stream"
+          git pull --rebase
+          git push

@@ -1,0 +1,13 @@
+{
+  "name": "armstrongpeterson-com-build",
+  "private": true,
+  "type": "module",
+  "description": "Builds the photo stream for armstrongpeterson.com",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "exifr": "^7.1.3",
+    "sharp": "^0.34.0"
+  }
+}

@@ -12,13 +12,13 @@ Minimal white gallery. Photos are the whole experience:
 generous white space, quiet typography, almost no visible UI.
 
 ## Layout (references: jamespopsys.com, snapsbyfox.com)
-- Header: my name as a simple wordmark, plus small links to About and Contact
-- Home: one continuous vertical stream, one centered column on white,
-  consistent spacing between photos
+- Header: my name as a simple wordmark only. No About or Contact pages (decided Dec 2026: photos only, no other tabs)
+- Home: masonry grid like the snapsbyfox.com photo page: 3 columns on desktop
+  (~330px wide, 10px gaps), 2 on tablet, 1 on phone, white background
 - Tap any photo: opens a full-screen viewer, swipe left/right for next or
   previous, tap or swipe down to close
 - Footer: small Instagram link only
-- Pages: Home (stream), About, Contact
+- Pages: Home (stream) only
 - Domain stays armstrongpeterson.com
 
 ## Links

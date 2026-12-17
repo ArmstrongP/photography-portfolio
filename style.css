@@ -1,0 +1,138 @@
+/* armstrongpeterson.com — minimal white gallery */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gap: 10px;        /* space between photos */
+  --edge: 50px;       /* space at the left/right of the page */
+  --max: 1100px;      /* widest the grid gets on big screens */
+  --ink: #111;
+  --quiet: #8a8a8a;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: #fff;
+  color: var(--ink);
+  font-family: Chivo, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- header ---------- */
+.site-header {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 40px var(--edge) 30px;
+}
+.wordmark {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* ---------- photo stream ---------- */
+.stream {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--edge);
+  /* no-JS fallback: simple CSS columns */
+  column-count: 3;
+  column-gap: var(--gap);
+}
+.ph {
+  display: block;
+  break-inside: avoid;
+  margin-bottom: var(--gap);
+  background: #f4f4f4;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.ph picture, .ph img { display: block; width: 100%; height: 100%; }
+.ph img { object-fit: cover; }
+
+/* JS masonry: photos flow left-to-right into the shortest column */
+.stream.masonry { display: flex; align-items: flex-start; gap: var(--gap); column-count: auto; }
+.stream.masonry .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.stream.masonry .ph { margin-bottom: 0; }
+
+/* gentle fade-in as photos arrive */
+.js .ph img { opacity: 0; transition: opacity 0.7s ease; }
+.js .ph img.in { opacity: 1; }
+@media (hover: hover) {
+  .ph img.in { transition: opacity 0.7s ease, transform 0.6s ease; }
+}
+
+/* ---------- footer ---------- */
+.site-footer {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 64px var(--edge) 56px;
+  text-align: center;
+}
+.site-footer a {
+  color: var(--quiet);
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.site-footer a:hover { color: var(--ink); }
+
+/* ---------- tablet & phone ---------- */
+@media (max-width: 899px) {
+  :root { --edge: 24px; }
+  .stream { column-count: 2; }
+}
+@media (max-width: 599px) {
+  :root { --edge: 10px; }
+  .stream { column-count: 1; }
+  .site-header { padding: 26px 14px 20px; }
+  .wordmark { font-size: 13px; }
+}
+
+/* ---------- full-screen viewer ---------- */
+.lb {
+  position: fixed; inset: 0; z-index: 100;
+  background: #fff;
+  display: none;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+}
+.lb.open { display: block; animation: lb-in 0.25s ease; }
+@keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
+
+.lb-stage {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+}
+.lb-stage picture { display: contents; }
+.lb-stage img {
+  max-width: 100%; max-height: 100%;
+  width: auto; height: auto;
+  object-fit: contain;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  -webkit-user-drag: none;
+}
+.lb-stage.dragging img { transition: none; }
+
+.lb button {
+  position: absolute; border: 0; background: none; cursor: pointer;
+  color: var(--ink); font: inherit; opacity: 0.55;
+}
+.lb button:hover { opacity: 1; }
+.lb-close { top: max(12px, env(safe-area-inset-top)); right: 14px; font-size: 30px; line-height: 1; padding: 8px 12px; font-weight: 300; }
+.lb-prev, .lb-next { top: 0; bottom: 0; width: 22%; font-size: 28px; }
+.lb-prev { left: 0; text-align: left; padding-left: 22px; cursor: w-resize; }
+.lb-next { right: 0; text-align: right; padding-right: 22px; cursor: e-resize; }
+@media (hover: none) { .lb-prev, .lb-next { display: none; } }
+@media (max-width: 599px) { .lb-stage { padding-left: 0; padding-right: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .js .ph img, .lb-stage img, .lb.open { transition: none; animation: none; }
+}
