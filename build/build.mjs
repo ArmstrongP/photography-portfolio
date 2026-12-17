@@ -1,7 +1,11 @@
 // Builds the photo stream for armstrongpeterson.com.
 //
 //   photos/pinned/  -> shown first, in filename order (01-, 02-, ...)
-//   photos/stream/  -> everything else, newest first by capture date
+//   photos/stream/  -> everything else. Each build RENUMBERS these files
+//                      photo-01, photo-02, ... newest capture date first,
+//                      and the site shows them in that number order.
+//                      Photos with no capture date go after all dated ones,
+//                      keeping their existing number order.
 //
 // For every photo this makes small/medium/large AVIF + WebP copies in img/
 // and rewrites index.html. You never edit index.html by hand.
@@ -9,10 +13,9 @@
 // Run locally:  npm ci --prefix build && npm run build --prefix build
 // On GitHub this runs automatically whenever something in photos/ changes.
 
-import { readdir, stat, mkdir, readFile, writeFile, unlink } from 'node:fs/promises';
+import { readdir, stat, mkdir, readFile, writeFile, unlink, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -60,23 +63,52 @@ async function shrinkIfHuge(file) {
   return target;
 }
 
-// Capture date from the camera; if missing, the date the file was first
-// committed; if that's missing too (brand-new file), its modified date.
-async function dateOf(file) {
+// Capture date recorded by the camera (EXIF), or null if the file has none.
+async function captureDate(file) {
   try {
     const e = await exifr.parse(file, ['DateTimeOriginal', 'CreateDate']);
     const d = e?.DateTimeOriginal || e?.CreateDate;
     if (d instanceof Date && !isNaN(d)) return d.getTime();
   } catch {}
-  try {
-    const out = execFileSync(
-      'git',
-      ['log', '--follow', '--diff-filter=A', '--format=%ct', '--', path.relative(ROOT, file)],
-      { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-    ).trim().split('\n').filter(Boolean);
-    if (out.length) return Number(out.at(-1)) * 1000;
-  } catch {}
-  return (await stat(file)).mtimeMs;
+  return null;
+}
+
+const NUM_RE = /^photo-(\d+)\./i;
+
+// Renames stream photos to photo-01, photo-02, ... in display order:
+// newest capture date first; photos without a date after those, in their
+// current number order (un-numbered ones first among them).
+async function renumberStream(files) {
+  const items = [];
+  for (const file of files) {
+    const base = path.basename(file);
+    const m = base.match(NUM_RE);
+    items.push({ file, base, date: await captureDate(file), num: m ? Number(m[1]) : null });
+  }
+  items.sort((a, b) => {
+    if (a.date !== null && b.date !== null) return b.date - a.date || a.base.localeCompare(b.base);
+    if (a.date !== null) return -1;
+    if (b.date !== null) return 1;
+    if (a.num !== null && b.num !== null) return a.num - b.num;
+    if (a.num !== null) return 1;
+    if (b.num !== null) return -1;
+    return a.base.localeCompare(b.base);
+  });
+  const pad = Math.max(2, String(items.length).length);
+  items.forEach((it, i) => {
+    const ext = path.extname(it.file).toLowerCase().replace('.jpeg', '.jpg');
+    it.target = path.join(path.dirname(it.file), `photo-${String(i + 1).padStart(pad, '0')}${ext}`);
+  });
+  // Two steps so files can trade names without overwriting each other.
+  // Temp names keep an image extension, so an interrupted run is picked up next time.
+  const moving = items.filter((it) => it.file !== it.target);
+  for (const [k, it] of moving.entries()) {
+    it.tmp = path.join(path.dirname(it.file), `renumber-tmp-${k}${path.extname(it.file)}`);
+    await rename(it.file, it.tmp);
+  }
+  for (const it of moving) await rename(it.tmp, it.target);
+  if (moving.length) console.log(`  renumbered ${moving.length} photo(s)`);
+  return items.map((it) => it.target);
 }
 
 async function processPhoto(file) {
@@ -98,7 +130,7 @@ async function processPhoto(file) {
       else await pipe.webp({ quality: 80 }).toFile(out);
     }
   }
-  return { name: path.basename(file), hash, w, h, widths, date: await dateOf(file) };
+  return { name: path.basename(file), hash, w, h, widths };
 }
 
 const srcset = (p, fmt) => p.widths.map((x) => `img/${p.hash}-${x}.${fmt} ${x}w`).join(', ');
@@ -126,10 +158,8 @@ async function main() {
   const pinned = [];
   for (const f of pinnedFiles.sort()) { pinned.push(await processPhoto(f)); process.stdout.write('.'); }
   const stream = [];
-  for (const f of streamFiles) { stream.push(await processPhoto(f)); process.stdout.write('.'); }
+  for (const f of await renumberStream(streamFiles)) { stream.push(await processPhoto(f)); process.stdout.write('.'); }
   console.log();
-
-  stream.sort((a, b) => b.date - a.date || a.name.localeCompare(b.name, undefined, { numeric: true }));
   const photos = [...pinned, ...stream];
 
   // Remove generated files for photos that were deleted or replaced.
