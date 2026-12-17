@@ -42,11 +42,10 @@ generous white space, quiet typography, almost no visible UI.
 - Never require hand-editing HTML to add or remove a photo
 
 ## Git and branches
-- Work only on the redesign branch. Never commit to or push to main.
-- The old site is preserved under the git tag old-site, so old template
-  files can be deleted on this branch.
-- Migrate the existing photos from src/images/ into photos/stream/.
-- Add a .gitignore that excludes .DS_Store and build artifacts.
+- The redesign shipped on 2026-12-16. `main` is production and the branch to work in.
+- The old site is preserved under the git tag old-site.
+- Commit and push with GitHub Desktop. After pushing photos, GitHub's bot adds a
+  "Rebuild photo stream" commit, so fetch/pull before the next change.
 
 ## Deployment (Cloudflare)
 - Static site, deployed to Cloudflare from GitHub (main branch = production).
